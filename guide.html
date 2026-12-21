@@ -1,0 +1,660 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vstack · Skill guide</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --ink: var(--foreground, light-dark(#202329, #ededef));
+    --soft: var(--muted-foreground, light-dark(#575e68, #aeb5c1));
+    --line: var(--border, light-dark(#dedfe5, #393d47));
+    --panel: var(--card, light-dark(#f5f6fb, #20232c));
+    --highlight: var(--accent-surface, light-dark(#e7eafe, #292f50));
+    --link: var(--accent-foreground, light-dark(#343f9d, #c5cbff));
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); font: 16px/1.5 var(--font-sans, system-ui, sans-serif); }
+  main { max-width: 58rem; margin: .5rem auto; }
+  html[data-local] main { width: calc(100% - 2rem); margin: 2.5rem auto; }
+  h1, h2, h3, p { margin: 0; }
+  h1 { font-size: clamp(2.5rem, 9vw, 4rem); letter-spacing: -.065em; line-height: 1.1; }
+  h2 { font-size: 1.35rem; letter-spacing: -.025em; }
+  h3 { font-size: 1.1rem; }
+  header p { max-width: 55ch; margin-top: .65rem; color: var(--soft); }
+  section { margin-top: 2rem; }
+  fieldset { margin: .8rem 0 0; padding: 0; border: 0; min-width: 0; }
+  legend, .filter label { padding: 0; font-weight: 600; font-size: .875rem; }
+  .choices { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .4rem; }
+  button, input { color: inherit; font: inherit; }
+  button, input[type=search] { border: 1px solid var(--line); border-radius: .55rem; background: transparent; padding: .5rem .75rem; }
+  button { cursor: pointer; }
+  button[aria-pressed="true"], button:hover { background: var(--highlight); }
+  button[aria-pressed="true"] { color: var(--link); border-color: currentColor; }
+  :focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+  .route { background: var(--panel); border-radius: var(--radius, .85rem); padding: 1rem; margin-top: .8rem; }
+  .prompt { margin-bottom: .8rem; }
+  .detail { margin-top: .85rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+  .detail p, details p { margin: .3rem 0 .55rem; }
+  a { color: var(--link); overflow-wrap: anywhere; text-underline-offset: .16em; }
+  code { font-family: var(--font-mono, ui-monospace, monospace); font-size: .82em; }
+  .filter { display: grid; gap: .3rem; margin-top: .8rem; }
+  .filter input { width: 100%; }
+  .count { font-size: .85rem; color: var(--soft); margin: .5rem 0; }
+  #files { max-height: 30rem; overflow: auto; }
+  details { border-top: 1px solid var(--line); padding: .55rem 0; }
+  summary { overflow-wrap: anywhere; cursor: pointer; font-weight: 600; }
+  summary span { font-weight: 400; color: var(--soft); font-size: .8rem; margin-left: .55rem; }
+  details p, details a { margin-left: 1rem; }
+  footer { color: var(--soft); border-top: 1px solid var(--line); margin-top: 1.4rem; padding-top: .75rem; font-size: .85rem; }
+  @media (max-width: 560px) { html[data-local] main { margin-top: 1.2rem; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>vstack</h1>
+    <p>Choose a task to see how $vstack handles it. Search all 60 skills by command, purpose or previous name.</p>
+  </header>
+
+  <section aria-labelledby="flow-title">
+    <h2 id="flow-title">Follow a request</h2>
+    <fieldset>
+      <legend>Example task</legend>
+      <div class="choices" id="examples"></div>
+    </fieldset>
+    <div class="route">
+      <p class="prompt"><code id="prompt"></code></p>
+      <fieldset>
+        <legend>Files involved in this example</legend>
+        <div class="choices" id="steps"></div>
+      </fieldset>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section aria-labelledby="files-title">
+    <h2 id="files-title">Explore skills and playbooks</h2>
+    <div class="filter">
+      <label for="search">Search by file, feature, or behavior</label>
+      <input id="search" type="search" placeholder="Try recap, poteto-mode, or models">
+    </div>
+    <p class="count" id="count" role="status"></p>
+    <div id="files"></div>
+  </section>
+
+  <noscript><p>Enable JavaScript for the interactive guide, or start with the <a href="./docs/guide/README.md">upstream walkthrough</a>.</p></noscript>
+  <footer>Use $vstack after installing the skills in Codex. <a href="./README.md">Setup and credits</a></footer>
+</main>
+
+<script>
+  const local = location.protocol === 'file:'
+  document.documentElement.toggleAttribute('data-local', local)
+
+  const files = {
+  "architect": [
+    "$architect",
+    "skills/architect/SKILL.md",
+    "Design a data model or API when a change affects ownership, contracts or several callers.",
+    ""
+  ],
+  "arena": [
+    "$arena",
+    "skills/arena/SKILL.md",
+    "Compare independent candidate solutions against the same acceptance criteria.",
+    ""
+  ],
+  "audit-instructions": [
+    "$audit-instructions",
+    "skills/audit-instructions/SKILL.md",
+    "Audit agent instructions for conflicting rules, duplication and checks that belong in tooling.",
+    "no-prose"
+  ],
+  "blast-radius": [
+    "$blast-radius",
+    "skills/blast-radius/SKILL.md",
+    "Find what a change could break somewhere else before it ships, beyond the diff, and prove the one fact it's safe because of by running real code instead of writing it up. Use for 'blast radius of X', 'what could this break', or reviewing a small diff you don't trust.",
+    ""
+  ],
+  "bot-interface": [
+    "$bot-interface",
+    "skills/bot-interface/SKILL.md",
+    "Build a custom interface for a Grok Bot webhook with server-side handling of the sender key.",
+    "make-bot-ui"
+  ],
+  "check-benchmark": [
+    "$check-benchmark",
+    "skills/check-benchmark/SKILL.md",
+    "Check whether a performance comparison controls for workload, noise, errors and confounding factors.",
+    "benchmark-checklist"
+  ],
+  "confirm-goal": [
+    "$confirm-goal",
+    "skills/confirm-goal/SKILL.md",
+    "Restate a request to check shared understanding before implementation.",
+    "in-your-own-words"
+  ],
+  "correct": [
+    "$correct",
+    "skills/correct/SKILL.md",
+    "Find the mistakes agents keep repeating in this repo and make each one impossible. Try architecture first, then types, then a lint whose error names the fix, then a test, and write docs last. Prove each check fails on a real past mistake. Repeat this each time the operator corrects you. Use for /correct.",
+    ""
+  ],
+  "create-formal-verification-skill": [
+    "$create-formal-verification-skill",
+    "skills/create-formal-verification-skill/SKILL.md",
+    "Generate a project-local skill that formally verifies the code where a bug costs the most and tests reach the least, in any language, with whichever verification tool fits. Use for /create-formal-verification-skill, \"model-check this race\", \"prove this invariant\", or when concurrency, retries, state machines, parsers, or unsafe code need more than tests.",
+    ""
+  ],
+  "create-verification-skill": [
+    "$create-verification-skill",
+    "skills/create-verification-skill/SKILL.md",
+    "Generate a project-local verification skill that drives your app the way a user does — any language, framework, or platform. Use for /create-verification-skill, \"make a control skill for this repo\", or when a project has no scripted way to prove UI/CLI/service behavior.",
+    ""
+  ],
+  "decision-log": [
+    "$decision-log",
+    "skills/decision-log/SKILL.md",
+    "Keep a reviewable record of decisions and evidence during a long task.",
+    "show-me-your-work"
+  ],
+  "edit-prose": [
+    "$edit-prose",
+    "skills/edit-prose/SKILL.md",
+    "Revise prose for clarity and natural tone while preserving the author's intent.",
+    "unslop"
+  ],
+  "how": [
+    "$how",
+    "skills/how/SKILL.md",
+    "Trace the runtime path of a feature or identify which module owns a behavior.",
+    ""
+  ],
+  "interrogate": [
+    "$interrogate",
+    "skills/interrogate/SKILL.md",
+    "Challenge a proposal or review a contested design for concrete failure cases.",
+    ""
+  ],
+  "maintain-formal-verification-skill": [
+    "$maintain-formal-verification-skill",
+    "skills/maintain-formal-verification-skill/SKILL.md",
+    "Bring a project's formal verification back in line with the code after the code changes: find the commits that touched verified code, update the model, harness, or properties to describe the code as it is now, rerun, and say whether each failure is drift in the verification or a bug in the code. Use for /maintain-formal-verification-skill, \"is the model still true to the code\", or after merges and refactors that touched verified code without rechecking it.",
+    ""
+  ],
+  "maintain-verification-skill": [
+    "$maintain-verification-skill",
+    "skills/maintain-verification-skill/SKILL.md",
+    "Periodic pass that keeps a project's verification skill and feature map honest: parallel source readers per feature, one live session driving every feature, at most one PR of proven corrections. Use for /maintain-verification-skill or \"audit the verify skill\".",
+    ""
+  ],
+  "personal-workflow": [
+    "$personal-workflow",
+    "skills/personal-workflow/SKILL.md",
+    "Draft or refine a personal skill from examples and recurring preferences the user supplies.",
+    "automate-me"
+  ],
+  "plain-language": [
+    "$plain-language",
+    "skills/plain-language/SKILL.md",
+    "Explain the previous answer in everyday language when the reader asks for a simpler version.",
+    "bro"
+  ],
+  "plan-work": [
+    "$plan-work",
+    "skills/plan-work/SKILL.md",
+    "Break a migration or multi-component project into independently verifiable milestones.",
+    "figure-it-out"
+  ],
+  "principle-attack-the-premise": [
+    "$principle-attack-the-premise",
+    "skills/principle-attack-the-premise/SKILL.md",
+    "Apply when two or more fixes that share one premise have failed the same gate. Write the premise down and test it directly before you write another fix that assumes it.",
+    ""
+  ],
+  "principle-boundary-discipline": [
+    "$principle-boundary-discipline",
+    "skills/principle-boundary-discipline/SKILL.md",
+    "Apply when wiring validation, error handling, or framework adapters. Concentrate guards at system boundaries (CLI, config, network, external APIs); trust internal types and keep business logic in pure functions.",
+    ""
+  ],
+  "principle-build-the-lever": [
+    "$principle-build-the-lever",
+    "skills/principle-build-the-lever/SKILL.md",
+    "Choose a repeatable check or transformation for work that is expensive or error-prone by hand.",
+    ""
+  ],
+  "principle-encode-lessons-in-structure": [
+    "$principle-encode-lessons-in-structure",
+    "skills/principle-encode-lessons-in-structure/SKILL.md",
+    "Apply when you catch yourself writing the same instruction a second time, or notice a recurring correction. Encode the rule as a lint, metadata flag, runtime check, or script instead of more text.",
+    ""
+  ],
+  "principle-exhaust-the-design-space": [
+    "$principle-exhaust-the-design-space",
+    "skills/principle-exhaust-the-design-space/SKILL.md",
+    "Apply when facing a novel UI interaction or architectural decision with no precedent in the codebase. Build 2-3 competing prototypes and compare side by side before committing.",
+    ""
+  ],
+  "principle-experience-first": [
+    "$principle-experience-first",
+    "skills/principle-experience-first/SKILL.md",
+    "Apply when product, UX, or feature-scope tradeoffs come up. Choose user delight over implementation convenience; ship fewer polished features over more rough ones.",
+    ""
+  ],
+  "principle-explain-the-number": [
+    "$principle-explain-the-number",
+    "skills/principle-explain-the-number/SKILL.md",
+    "Apply before you measure, and before you trust, report, or act on a number you measured: a speedup, a regression, a throughput, a latency, or an eval result. Find what limits it, and rule out that it measured something other than the work you think.",
+    ""
+  ],
+  "principle-fix-root-causes": [
+    "$principle-fix-root-causes",
+    "skills/principle-fix-root-causes/SKILL.md",
+    "Apply when debugging. Trace each symptom back to the first place the system went wrong and fix it there. A guard is a fix only when the state it handles is legitimate.",
+    ""
+  ],
+  "principle-foundational-thinking": [
+    "$principle-foundational-thinking",
+    "skills/principle-foundational-thinking/SKILL.md",
+    "Apply before writing logic: choosing core types and data structures, sequencing scaffold-vs-feature work, asking what concurrent actors share. Get the data structures right so downstream code becomes obvious.",
+    ""
+  ],
+  "principle-guard-the-context-window": [
+    "$principle-guard-the-context-window",
+    "skills/principle-guard-the-context-window/SKILL.md",
+    "Apply when context is filling up: large outputs, long files, repeated reads, fan-out planning. Route bulk to subagents; keep summaries in the main thread, not raw payloads.",
+    ""
+  ],
+  "principle-laziness-protocol": [
+    "$principle-laziness-protocol",
+    "skills/principle-laziness-protocol/SKILL.md",
+    "Apply when refactoring, evaluating diff size, or tempted to add abstractions, layers, or signal threading. Bias toward deletion and the smallest change that solves the problem.",
+    ""
+  ],
+  "principle-make-operations-idempotent": [
+    "$principle-make-operations-idempotent",
+    "skills/principle-make-operations-idempotent/SKILL.md",
+    "Apply when designing commands, lifecycle steps, or processing loops that run amid crashes, restarts, and retries. Converge to the same end state regardless of partial prior runs.",
+    ""
+  ],
+  "principle-migrate-callers-then-delete-legacy-apis": [
+    "$principle-migrate-callers-then-delete-legacy-apis",
+    "skills/principle-migrate-callers-then-delete-legacy-apis/SKILL.md",
+    "Apply when introducing a new internal API while old callers still exist. Migrate callers and delete the old API in the same wave instead of preserving compatibility layers.",
+    ""
+  ],
+  "principle-minimize-reader-load": [
+    "$principle-minimize-reader-load",
+    "skills/principle-minimize-reader-load/SKILL.md",
+    "Apply when reviewing or shaping code that's hard to trace. Count layers between question and answer, and hidden state in the reader's head; collapse one-caller wrappers and shrink mutable scope.",
+    ""
+  ],
+  "principle-model-the-domain": [
+    "$principle-model-the-domain",
+    "skills/principle-model-the-domain/SKILL.md",
+    "Apply when writing stateful logic, or when code branches a lot or repeats a shape assumption across files.",
+    ""
+  ],
+  "principle-never-block-on-the-human": [
+    "$principle-never-block-on-the-human",
+    "skills/principle-never-block-on-the-human/SKILL.md",
+    "Apply when tempted to ask 'should I do X?' on reversible work.",
+    ""
+  ],
+  "principle-outcome-oriented-execution": [
+    "$principle-outcome-oriented-execution",
+    "skills/principle-outcome-oriented-execution/SKILL.md",
+    "Apply during planned rewrites and migrations with explicit phase boundaries. Converge on the target architecture; don't preserve smooth intermediate states with throwaway compatibility code.",
+    ""
+  ],
+  "principle-prove-it-works": [
+    "$principle-prove-it-works",
+    "skills/principle-prove-it-works/SKILL.md",
+    "Apply after completing a task, before declaring done. Verify against the real artifact (run the feature, read the actual value, inspect the diff), not a proxy, self-report, or 'it compiles.'",
+    ""
+  ],
+  "principle-redesign-from-first-principles": [
+    "$principle-redesign-from-first-principles",
+    "skills/principle-redesign-from-first-principles/SKILL.md",
+    "Apply when integrating a new requirement into an existing design.",
+    ""
+  ],
+  "principle-separate-before-serializing-shared-state": [
+    "$principle-separate-before-serializing-shared-state",
+    "skills/principle-separate-before-serializing-shared-state/SKILL.md",
+    "Apply when concurrent actors might write to the same file, branch, key, or state object. Eliminate the sharing first; serialize structurally only when one shared writer is a real invariant.",
+    ""
+  ],
+  "principle-sequence-verifiable-units": [
+    "$principle-sequence-verifiable-units",
+    "skills/principle-sequence-verifiable-units/SKILL.md",
+    "Apply to multi-step work (sweeps, migrations, runs of similar edits) and to how you stack commits and PRs. Break work into small units that each end in a verifiable state, check each before the next, and order delivery so the sequence proves itself to a reviewer.",
+    ""
+  ],
+  "principle-subtract-before-you-add": [
+    "$principle-subtract-before-you-add",
+    "skills/principle-subtract-before-you-add/SKILL.md",
+    "Apply when sequencing an addition, refactor, or rewrite. Remove dead code, redundant validators, and stub references first, then build on the simpler base.",
+    ""
+  ],
+  "principle-test-behavior-not-implementation": [
+    "$principle-test-behavior-not-implementation",
+    "skills/principle-test-behavior-not-implementation/SKILL.md",
+    "Apply when you write, change, or keep a test. Assert what the code's users can observe, so that the test fails when that behavior breaks and keeps passing when only the internals change.",
+    ""
+  ],
+  "principle-type-system-discipline": [
+    "$principle-type-system-discipline",
+    "skills/principle-type-system-discipline/SKILL.md",
+    "Apply when designing types, reviewing a function signature, or writing code in any statically-typed language. Make illegal states unrepresentable, brand semantic primitives, parse external data at boundaries, exhaust variants, derive from authoritative schemas.",
+    ""
+  ],
+  "recall": [
+    "$recall",
+    "skills/recall/SKILL.md",
+    "Reconstruct the last working state of a project from authorized history and current files.",
+    ""
+  ],
+  "recap": [
+    "$recap",
+    "skills/recap/SKILL.md",
+    "Summarize progress in the current conversation since the last user request.",
+    "ketchup"
+  ],
+  "reflect": [
+    "$reflect",
+    "skills/reflect/SKILL.md",
+    "Mine the active transcript for durable learnings and route each to a concrete edit on an existing skill. Use when the user says reflect.",
+    ""
+  ],
+  "reframe": [
+    "$reframe",
+    "skills/reframe/SKILL.md",
+    "Teach the expert words for what the operator is building, borrow words from neighboring fields that solved the same problem, then rewrite their description with them. Use for /reframe.",
+    ""
+  ],
+  "review-comments": [
+    "$review-comments",
+    "skills/review-comments/SKILL.md",
+    "Review source comments for accuracy, missing context and maintenance cost.",
+    "no-comments"
+  ],
+  "sharpen": [
+    "$sharpen",
+    "skills/sharpen/SKILL.md",
+    "Make a task deeper, not bigger, then rewrite the prompt. Use for /sharpen.",
+    ""
+  ],
+  "statechart": [
+    "$statechart",
+    "skills/statechart/SKILL.md",
+    "Check a TLA+ model with TLC or a Lean 4 proof and draw it as Mermaid. Report shortest bug paths for TLA+, and plain-English lemma graphs, proof trees, gaps, failing steps, native code, and custom axioms for Lean 4. Use for /statechart.",
+    ""
+  ],
+  "swarm": [
+    "$swarm",
+    "skills/swarm/SKILL.md",
+    "Coordinate explicitly requested parallel work on independent parts of a task.",
+    ""
+  ],
+  "tdd": [
+    "$tdd",
+    "skills/tdd/SKILL.md",
+    "Use only when the user explicitly asks for TDD, a failing test, or a regression test, OR when the bug has an obvious cheap local test target. Skip when the test path is unclear, expensive, integration-heavy, or not requested.",
+    ""
+  ],
+  "teach": [
+    "$teach",
+    "skills/teach/SKILL.md",
+    "Explain how a subsystem works and why its design matters, using an example the reader can follow.",
+    ""
+  ],
+  "technical-writing": [
+    "$technical-writing",
+    "skills/technical-writing/SKILL.md",
+    "Layered technical-writing standard: Diátaxis structure, Google developer style sentences, STE instruction rules, Global English syntax. Use for /technical-writing or when writing or reviewing docs, RFCs, readmes, PR descriptions, or commit messages.",
+    ""
+  ],
+  "typescript-best-practices": [
+    "$typescript-best-practices",
+    "skills/typescript-best-practices/SKILL.md",
+    "Use for TypeScript design, type safety and reviews involving generics, narrowing or API contracts.",
+    ""
+  ],
+  "video-recap": [
+    "$video-recap",
+    "skills/video-recap/SKILL.md",
+    "Make a short subtitled video recap when the user explicitly requests video.",
+    "ketchup-video"
+  ],
+  "vstack": [
+    "$vstack",
+    "skills/vstack/SKILL.md",
+    "Use when the user invokes vstack to investigate, plan, implement, review or deliver a software change. Choose a workflow from the requested outcome.",
+    "poteto-mode"
+  ],
+  "vstack-help": [
+    "$vstack-help",
+    "skills/vstack-help/SKILL.md",
+    "Find a vstack skill, understand invocation or get an example for a task.",
+    "poteto-help"
+  ],
+  "vstack-setup": [
+    "$vstack-setup",
+    "skills/vstack-setup/SKILL.md",
+    "Inspect a local vstack installation or choose workflow and model preferences for the current environment.",
+    "setup-pstack"
+  ],
+  "why": [
+    "$why",
+    "skills/why/SKILL.md",
+    "Use for 'why does X work this way', 'why we picked Y', design rationale, regressions, postmortems, or data-backed thresholds. Returns a cited read on decisions and tradeoffs. Use how for runtime behavior.",
+    ""
+  ],
+  "investigation": [
+    "Understand existing behavior",
+    "skills/vstack/playbooks/investigation.md",
+    "Start at a user action or public call. Follow one input through the code to its observable result. Show the decisive branch and link to the definition and a caller. Distinguish observed behavior from what the code suggests. Keep an explanation request read-only.",
+    "playbooks"
+  ],
+  "bug-fix": [
+    "Fix a reproducible defect",
+    "skills/vstack/playbooks/bug-fix.md",
+    "Record the expected result and smallest failing example. Trace the first incorrect state and check which callers depend on it. Fix the cause. Repeat the example and check one neighboring case that should stay unchanged. Add a regression test when the existing suite would miss the failure.",
+    "playbooks"
+  ],
+  "feature": [
+    "Build or change a feature",
+    "skills/vstack/playbooks/feature.md",
+    "Turn the request into an observable example. Trace the closest existing feature and reuse its data path. Check how older records and empty inputs behave. Implement a working slice through the real entry point. Verify the example and a relevant failure or cancellation path.",
+    "playbooks"
+  ],
+  "refactoring": [
+    "Restructure code while preserving behavior",
+    "skills/vstack/playbooks/refactoring.md",
+    "Capture a representative input and its output before editing. Map callers and public contracts, including serialized data. Move one responsibility at a time. Compare results and check callers before removing compatibility code.",
+    "playbooks"
+  ],
+  "prototype": [
+    "Test a design assumption",
+    "skills/vstack/playbooks/prototype.md",
+    "Name the decision and what observation would change it. Try the smallest reversible experiment with representative input. Separate temporary artifacts from deliverables and report the implication for the decision.",
+    "playbooks"
+  ],
+  "perf-issue": [
+    "Investigate measured slowness",
+    "skills/vstack/playbooks/perf-issue.md",
+    "Fix the workload, environment and measurement boundary. Repeat the baseline to estimate noise. Profile the slow path, change one cause and repeat under the same conditions. Report timings with units, variability and correctness checks.",
+    "playbooks"
+  ],
+  "hillclimb": [
+    "Improve a metric through repeated experiments",
+    "skills/vstack/playbooks/hillclimb.md",
+    "Agree on the target, budget and guardrails. Record a baseline with check-benchmark. Change one factor per trial, log the result and retain only reproducible gains that preserve correctness. Stop at target, exhausted budget or a plateau. Report the best verified configuration and tradeoffs.",
+    "playbooks"
+  ],
+  "runtime-forensics": [
+    "Diagnose a live symptom",
+    "skills/vstack/playbooks/runtime-forensics.md",
+    "Define a trigger and a quiet control interval. Collect narrowly scoped observations with timestamps. Compare the intervals and trace the first divergence. Remove temporary probes and explain which observation would confirm the leading hypothesis.",
+    "playbooks"
+  ],
+  "trace-forensics": [
+    "Interpret a captured trace",
+    "skills/vstack/playbooks/trace-forensics.md",
+    "Identify capture format, time units, sampling rate and missing intervals. Locate the reported event, compare with a normal interval and distinguish waiting from CPU work. Link the relevant frames to code and flag sampling uncertainty.",
+    "playbooks"
+  ],
+  "visual-parity": [
+    "Compare a UI with its reference",
+    "skills/vstack/playbooks/visual-parity.md",
+    "Match viewport, theme, data, fonts and interaction state. Compare corresponding captures. Fix the earliest layout difference before tuning spacing or color. Recheck narrow and wide views and keyboard interaction where relevant.",
+    "playbooks"
+  ],
+  "authoring-a-skill": [
+    "Create or improve a skill",
+    "skills/vstack/playbooks/authoring-a-skill.md",
+    "Collect one request that should trigger the skill and a similar one that should go elsewhere. Write a specific description, a short decision procedure and a concrete completion check. Keep supporting files relative. Validate the folder name and run both examples.",
+    "playbooks"
+  ],
+  "eval": [
+    "Compare skill or prompt variants",
+    "skills/vstack/playbooks/eval.md",
+    "Freeze the tasks, success criteria and resource budget. Run variants on equivalent clean inputs when permitted. Hide labels during grading, score observable results before style, and inspect failures. Report sample size, regressions and uncertainty. Label any manual walkthrough as such.",
+    "playbooks"
+  ],
+  "multi-phase-plan": [
+    "Plan a change across components",
+    "skills/vstack/playbooks/multi-phase-plan.md",
+    "Map dependencies and select the smallest independently testable milestone. Give each phase an observable exit condition, the affected callers and a recovery path. When asked only for a plan, deliver the sequence and unresolved choices.",
+    "playbooks"
+  ],
+  "session-pickup": [
+    "Resume earlier work",
+    "skills/vstack/playbooks/session-pickup.md",
+    "Read the supplied handoff and inspect current files, branch and pending changes. Reconcile stale claims against the workspace. Continue from the first unfinished outcome within the original scope. Preserve unrelated local edits.",
+    "playbooks"
+  ],
+  "autonomous-run": [
+    "Carry a longer task through completion",
+    "skills/vstack/playbooks/autonomous-run.md",
+    "Record the requested outcome, allowed actions and stop conditions. Use checkpoints tied to working results. Retry transient failures with a bounded strategy. For external waits use an available watcher. Report confirmed work and the specific remaining dependency if blocked.",
+    "playbooks"
+  ],
+  "pause-safely": [
+    "Pause work and prepare a handoff",
+    "skills/vstack/playbooks/pause-safely.md",
+    "Identify in-flight operations and avoid starting new writes. Preserve local edits and record the last verified state, uncertain results, active jobs and next safe action. Include enough context to avoid repeating a completed operation.",
+    "playbooks"
+  ],
+  "opening-a-pr": [
+    "Prepare or open a pull request",
+    "skills/vstack/playbooks/opening-a-pr.md",
+    "Confirm the requested destination, base, branch and draft status. Review the whole diff for unrelated files. Summarize the user impact, approach, verification and known gaps. Check for an existing PR before creating one. If asked for a draft description, return the text only.",
+    "playbooks"
+  ],
+  "babysit": [
+    "Monitor checks and review feedback",
+    "skills/vstack/playbooks/babysit.md",
+    "Track the current PR head and requested finish condition. Use the host watcher or the bundled scripts/watch-pr/watch-pr helper when compatible. Verify review claims against the diff. Distinguish flaky checks from regressions. Refresh checks after changes. Stop at the requested state.",
+    "playbooks"
+  ],
+  "shipping": [
+    "Land a verified change",
+    "skills/vstack/playbooks/shipping.md",
+    "Require a request to merge. Recheck the target, current head, required checks and reviews immediately before landing. Respect branch protection and the chosen merge method. Verify the merged revision on the target. For a stack, refresh each dependent diff after its base changes.",
+    "playbooks"
+  ],
+  "autopilot-full": [
+    "Manage independent pull requests",
+    "skills/vstack/playbooks/autopilot-full.md",
+    "List each requested PR, its destination and finish condition. Check for overlapping files and dependencies. Track checks and reviews separately per head. Recheck after every change and apply the shipping playbook only to authorized merges. Report each outcome separately.",
+    "playbooks"
+  ],
+  "autopilot-stack": [
+    "Manage dependent pull requests",
+    "skills/vstack/playbooks/autopilot-stack.md",
+    "Map the actual base and head of each layer. Work from the bottom, recording expected diffs. After a base changes, refresh the next diff and CI before proceeding. Stop dependent work on a conflict or unexpected change. Apply shipping rules to each requested merge.",
+    "playbooks"
+  ],
+  "worktree-cleanup": [
+    "Audit and clean up worktrees",
+    "skills/vstack/playbooks/worktree-cleanup.md",
+    "Start with git worktree list --porcelain and inspect scripts/worktree-audit.sh if available. Check dirty files, untracked files, unique commits and active use. List uncertain trees separately. Remove only confirmed disposable trees in scope with git worktree remove. Recheck the inventory.",
+    "playbooks"
+  ]
+}
+
+  const examples = [
+    {name: 'Understand code', prompt: '$vstack How does the settings screen load its preferences?', steps: [['Route', 'vstack'], ['Investigate', 'investigation'], ['Explain', 'edit-prose']]},
+    {name: 'Fix a bug', prompt: '$vstack The settings screen resets the selected theme after reopening.', steps: [['Route', 'vstack'], ['Fix', 'bug-fix'], ['Verify', 'principle-prove-it-works']]},
+    {name: 'Build a feature', prompt: '$vstack Add a theme preview to the settings screen.', steps: [['Route', 'vstack'], ['Plan the feature', 'feature'], ['Design boundaries', 'architect'], ['Verify', 'principle-prove-it-works']]}
+  ]
+
+  const byId = id => document.getElementById(id)
+  const make = (tag, label) => {
+    const element = document.createElement(tag)
+    if (label !== undefined) element.textContent = label
+    return element
+  }
+
+  function fileLink(path) {
+    const link = make('a')
+    link.append(make('code', path))
+    link.href = './' + path
+    if (!local) {
+      link.target = '_blank'
+      link.rel = 'noopener'
+    }
+    return link
+  }
+
+  function choices(container, items, onPick) {
+    const buttons = items.map(label => {
+      const button = make('button', label)
+      button.type = 'button'
+      return button
+    })
+    function pick(index) {
+      buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)))
+      onPick(index)
+    }
+    buttons.forEach((button, i) => button.addEventListener('click', () => pick(i)))
+    container.replaceChildren(...buttons)
+    pick(0)
+  }
+
+  choices(byId('examples'), examples.map(example => example.name), index => {
+    const {prompt, steps} = examples[index]
+    byId('prompt').textContent = prompt
+    choices(byId('steps'), steps.map(([label]) => label), step => {
+      const [name, path, description] = files[steps[step][1]]
+      byId('detail').replaceChildren(make('h3', name), make('p', description), fileLink(path))
+    })
+  })
+
+  const entries = Object.values(files).map(([name, path, description, keywords]) => {
+    const detail = make('details')
+    const title = make('summary', name)
+    title.append(make('span', name.startsWith('$') ? 'Skill' : 'Playbook'))
+    detail.append(title, make('p', description), fileLink(path))
+    if (keywords && keywords !== 'playbooks') detail.append(make('p', 'Previously /' + keywords))
+    return {detail, searchText: [name, path, description, keywords].join(' ').toLowerCase()}
+  })
+
+  function filterFiles() {
+    const terms = byId('search').value.trim().toLowerCase().replace(/^[\/$]/, '').split(/\s+/)
+    const matches = entries.filter(entry => terms.every(term => entry.searchText.includes(term)))
+    byId('count').textContent = matches.length ? matches.length + ' matching entries' : 'No files match that search.'
+    byId('files').replaceChildren(...matches.map(entry => entry.detail))
+    byId('files').scrollTop = 0
+  }
+
+  byId('search').addEventListener('input', filterFiles)
+
+  filterFiles()
+</script>
+</body>
+</html>
